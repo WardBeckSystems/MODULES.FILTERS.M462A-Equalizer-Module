@@ -1,6 +1,6 @@
 # M462A Equalizer Module: plugin
 
-The Ward-Beck M462A Equalizer Module (1976|9) as a **VST3 / CLAP plugin** with its front panel, and as
+The Ward-Beck M462A Equalizer Module (1974|7) as a **VST3 / CLAP plugin** with its front panel, and as
 the DSP the **Ward-Beck Audio Tap** runs as an insert.
 
 Manual: [MANUAL.md](MANUAL.md) — the panel, every control, signal flow.

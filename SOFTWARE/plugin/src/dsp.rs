@@ -1,5 +1,5 @@
 // Copyright (c) 2016 Tony Kuzub. All rights reserved. Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). Distribution and reuse, in part or in any form, is strictly frowned upon; usage and permissions: 1@like.audio
-//! M462A Equalizer Module (1976|9) signal path, free of any plugin framework (the Audio Tap uses this alone).
+//! M462A Equalizer Module (1974|7) signal path, free of any plugin framework (the Audio Tap uses this alone).
 //!
 //! Ported from the WBS VST suite (2030.env/vst/M462A_Channel_EQ): the 4-126 op-amp front end (OPAMP SAT),
 //! then an LF section at 50 or 150 Hz (shelf, or bell with LF SHELF out), a sweepable mid bell

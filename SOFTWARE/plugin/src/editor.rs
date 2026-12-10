@@ -45,7 +45,7 @@ fn draw(ui: &mut egui::Ui, f: &Face, s: &ParamSetter, p: &Params462A) {
 
     text(ui, 88.0, 150.0, "MID", 12.0);
     let (x, y) = at(50.0, 185.0);
-    f.knob(ui, s, &p.mid_hz, x, y, Size::Small, Cap::Yellow, &[(0.0, ".2"), (0.35, "1"), (0.7, "3"), (1.0, "7k")], 9);
+    f.knob(ui, s, &p.mid_hz, x, y, Size::Small, Cap::Yellow, &[(p.mid_hz.preview_normalized(200.0), ".2"), (p.mid_hz.preview_normalized(1000.0), "1"), (p.mid_hz.preview_normalized(3000.0), "3"), (p.mid_hz.preview_normalized(7000.0), "7k")], 9);
     let (x, y) = at(126.0, 185.0);
     f.knob(ui, s, &p.mid_gain, x, y, Size::Small, Cap::Yellow, &GAIN, 11);
     let (x, y) = at(88.0, 260.0);

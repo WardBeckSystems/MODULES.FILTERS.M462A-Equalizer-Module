@@ -1,8 +1,7 @@
 # M462A Equalizer Module — plugin manual
 
 The Ward-Beck M462A is a 1.6 inch wide console equaliser module on the RTO-144 edge connector: unity gain, −80 dBm
-noise, +30 dBm maximum level, 4-126 op-amps. The module archive files it under 1974|7; the plugin sources date it
-1976|9. This plugin is the M462A as a VST3 / CLAP plugin (and a standalone program) with its front panel: a fixed
+noise, +30 dBm maximum level, 4-126 op-amps. Its manuals and photographs date it 1974|7. This plugin is the M462A as a VST3 / CLAP plugin (and a standalone program) with its front panel: a fixed
 LF section, a sweepable mid with Q, a fixed HF shelf and the op-amp front end as a saturation control. The signal path
 is ported from the WBS VST suite; the panel follows the M462A photo.
 

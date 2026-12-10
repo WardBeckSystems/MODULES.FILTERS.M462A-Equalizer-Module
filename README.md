@@ -2,6 +2,8 @@
 
 Ward-Beck Systems M462A, 1974|7. Wiki page: [M462A on WBSps.ca](https://wardbecksystems.github.io/WBSps.ca/WBSps.ca/Github.WardBeckSystems/MODULES.FILTERS.M462A-Equalizer-Module/)
 
+**Plugin (VST3 / CLAP / standalone):** [manual](SOFTWARE/plugin/MANUAL.md), with the panel and every control explained · [download and build](SOFTWARE/plugin/README.md)
+
 | Folder | What is in it | Files |
 |---|---|---|
 | [SCHEMATICS/](SCHEMATICS/) | electrical drawings: schematics, functional diagrams, component layouts, wiring | 8 |

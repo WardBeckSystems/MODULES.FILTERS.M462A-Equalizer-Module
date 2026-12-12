@@ -1,72 +1,69 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-//! The M462A front panel, laid out as the VST suite maps it from the M462A photo (176 × 770, measured
-//! across from the left and down from the top): HF red, mid yellow, LF green, EQ IN red at the foot.
+//! The M462A front panel: the module's face as the XTM draws it (face.json, written by the XTM's
+//! tools/plugin-faces.mjs from Filters.WBSps.ca/web/M462A.ts), its keys and knobs on this plugin's parameters.
 
-use crate::plugin::Params462A;
+use crate::plugin::{Params462A};
 use nih_plug::prelude::*;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 use wbs_panel::egui::{self, Frame};
 use wbs_panel::nih_plug_egui::{create_egui_editor, EguiState};
-use wbs_panel::{ink, Button, Cap, Face, Size};
+use wbs_panel::{Bind, Rack, Wiring};
 
-const W: f32 = 176.0;
-const LEN: f32 = 770.0;
+static RACK: LazyLock<Rack> = LazyLock::new(|| Rack::new(include_str!("../face.json")));
 
 pub fn default_state() -> Arc<EguiState> {
-    EguiState::from_size(236, 979)
+    let (w, h) = RACK.size(1.5);
+    EguiState::from_size(w, h)
+}
+
+struct Wired<'a> {
+    p: &'a Params462A,
+}
+
+impl Wiring for Wired<'_> {
+    fn bind(&self, key: &str) -> Option<Bind> {
+        let p = self.p;
+        Some(match key {
+            "eq_in" => Bind::param(&p.eq_in),
+            "lf_gain_db" => Bind::param(&p.lf_gain),
+            "lf_150" => Bind::param(&p.lf_150),
+            "lf_shelf" => Bind::param(&p.lf_shelf),
+            "mid_hz" => Bind::param(&p.mid_hz),
+            "mid_q" => Bind::param(&p.mid_q),
+            "mid_gain_db" => Bind::param(&p.mid_gain),
+            "hf_gain_db" => Bind::param(&p.hf_gain),
+            "hf_10k" => Bind::param(&p.hf_10k),
+            "drive_pct" => Bind::param(&p.drive),
+            _ => return None,
+        })
+    }
+
+    fn meter(&self, name: &str) -> f32 {
+        let _ = name;
+        0.0
+    }
 }
 
 pub fn create(params: Arc<Params462A>) -> Option<Box<dyn Editor>> {
-    create_egui_editor(params.editor_state.clone(), (), |_, _| {}, move |ctx, setter, _| {
-        egui::CentralPanel::default().frame(Frame::NONE.fill(ink::RACK)).show(ctx, |ui| {
-            let f = Face::fit_size(ui.max_rect().shrink(8.0), W, LEN);
-            f.panel(ui.painter(), "M462A");
-            draw(ui, &f, setter, &params);
+    create_egui_editor(params.editor_state.clone(), (), |ctx, _| wbs_panel::setup(ctx), move |ctx, setter, _| {
+        egui::CentralPanel::default().frame(Frame::NONE).show(ctx, |ui| {
+            RACK.show(ui, setter, &Wired { p: &params });
         });
+        ctx.request_repaint_after(std::time::Duration::from_millis(33));
     })
 }
 
-const GAIN: [(f32, &str); 5] = [(0.0, "-14"), (0.25, "-7"), (0.5, "0"), (0.75, "+7"), (1.0, "+14")];
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-fn draw(ui: &mut egui::Ui, f: &Face, s: &ParamSetter, p: &Params462A) {
-    let at = |a: f32, d: f32| f.at(a, d);
-    let text = |ui: &egui::Ui, a: f32, d: f32, t: &str, size: f32| {
-        let (x, y) = at(a, d);
-        f.text(ui.painter(), x, y, t, size, ink::LABEL)
-    };
-
-    text(ui, 88.0, 58.0, "HF", 12.0);
-    let (x, y) = at(50.0, 95.0);
-    f.knob(ui, s, &p.hf_gain, x, y, Size::Small, Cap::Red, &GAIN, 11);
-    let (x, y) = at(130.0, 95.0);
-    f.push(ui, s, &p.hf_10k, x, y, Size::Small, Button::White);
-    text(ui, 130.0, 74.0, "SHELF", 8.5);
-    text(ui, 130.0, 116.0, "10k / 3k", 8.0);
-
-    text(ui, 88.0, 150.0, "MID", 12.0);
-    let (x, y) = at(50.0, 185.0);
-    f.knob(ui, s, &p.mid_hz, x, y, Size::Small, Cap::Yellow, &[(p.mid_hz.preview_normalized(200.0), ".2"), (p.mid_hz.preview_normalized(1000.0), "1"), (p.mid_hz.preview_normalized(3000.0), "3"), (p.mid_hz.preview_normalized(7000.0), "7k")], 9);
-    let (x, y) = at(126.0, 185.0);
-    f.knob(ui, s, &p.mid_gain, x, y, Size::Small, Cap::Yellow, &GAIN, 11);
-    let (x, y) = at(88.0, 260.0);
-    f.knob(ui, s, &p.mid_q, x, y, Size::Small, Cap::Black, &[(0.0, ".6"), (1.0, "2.5")], 6);
-    text(ui, 88.0, 296.0, "Q", 10.0);
-
-    text(ui, 88.0, 312.0, "LF", 12.0);
-    let (x, y) = at(50.0, 345.0);
-    f.knob(ui, s, &p.lf_gain, x, y, Size::Small, Cap::Green, &GAIN, 11);
-    let (x, y) = at(130.0, 345.0);
-    f.push(ui, s, &p.lf_150, x, y, Size::Small, Button::White);
-    text(ui, 130.0, 324.0, "50 / 150", 8.5);
-    let (x, y) = at(88.0, 407.0);
-    f.push(ui, s, &p.lf_shelf, x, y, Size::Small, Button::White);
-    text(ui, 88.0, 428.0, "LF SHELF", 8.5);
-
-    let (x, y) = at(88.0, 480.0);
-    f.knob(ui, s, &p.drive, x, y, Size::Small, Cap::White, &[(0.0, "0"), (0.5, "50"), (1.0, "100")], 6);
-    text(ui, 88.0, 516.0, "OPAMP SAT", 8.5);
-
-    let (x, y) = at(88.0, 574.0);
-    f.push(ui, s, &p.eq_in, x, y, Size::Large, Button::Red);
-    text(ui, 88.0, 547.0, "EQ IN", 11.0);
+    /// Every knob and key of the face turns one of this plugin's parameters.
+    #[test]
+    fn the_face_is_wired() {
+        let p = Params462A::default();
+        let w = Wired { p: &p };
+        for k in RACK.faces[0].keys() {
+            assert!(w.bind(k).is_some(), "{k} has no parameter");
+        }
+    }
 }

@@ -19,6 +19,8 @@ Ward-Beck Systems M462A, 1974|7. Wiki page: [M462A on WBSps.ca](https://wardbeck
 
 **On the WBSps forum (2006|39 - 2014|47):** [17 topics](FORUM.md): what owners and technicians said about it.
 
+**For sale:** [3 listings](LISTINGS/README.md) seen on eBay, Reverb and Facebook Marketplace: pictures at full size, price, place and date.
+
 ## Specifications
 
 From the technical data sheet: [19xx - M462A - DOC - WBS sales 9.jpg](MANUALS/19xx%20-%20M462A%20-%20DOC%20-%20WBS%20sales%209.jpg) page 1 (read by OCR; check against the page). As data: [`Specifications.json`](Specifications.json).

@@ -13,5 +13,5 @@ _Ward Beck M462A equalizer module 1970's #C_
 
 Ward beck m462a eq. ive got 3 of these if you are looking for more.
 
-![M462A - Equalizer Module - 94341709 - 01.jpg](<M462A - Equalizer Module - 94341709 - 01.jpg>)
-![M462A - Equalizer Module - 94341709 - 02.jpg](<M462A - Equalizer Module - 94341709 - 02.jpg>)
+![M462A - Equalizer Module - 94341709 - 01.jpg](<94341709 - 01.jpg>)
+![M462A - Equalizer Module - 94341709 - 02.jpg](<94341709 - 02.jpg>)

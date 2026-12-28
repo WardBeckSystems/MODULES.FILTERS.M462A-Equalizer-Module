@@ -2,7 +2,7 @@
 //! Ward-Beck M462A Equalizer Module (1974|7).
 //!
 //! `dsp` is the signal path on its own (used by the Ward-Beck Audio Tap). With the default feature `vst`
-//! this crate is also a full VST3 / CLAP plugin whose editor is the M462A front panel.
+//! this crate is also a full VST3 / CLAP (CLever Audio Plug-in) plugin whose editor is the M462A front panel.
 
 pub mod dsp;
 pub mod eq;
@@ -52,21 +52,21 @@ mod plugin {
 
     impl Default for Params462A {
         fn default() -> Self {
-            let d = Settings::default();
+            let defaults = Settings::default();
             Params462A {
                 editor_state: crate::editor::default_state(),
-                eq_in: BoolParam::new("EQ IN", d.eq_in),
+                eq_in: BoolParam::new("EQ IN", defaults.eq_in),
                 lf_gain: gain("LF GAIN"),
-                lf_150: BoolParam::new("LF 150 Hz", d.lf_150),
-                lf_shelf: BoolParam::new("LF SHELF", d.lf_shelf),
-                mid_hz: FloatParam::new("MID FREQ", d.mid_hz, FloatRange::Skewed { min: 200.0, max: 7000.0, factor: FloatRange::skew_factor(-2.0) })
+                lf_150: BoolParam::new("LF 150 Hz", defaults.lf_150),
+                lf_shelf: BoolParam::new("LF SHELF", defaults.lf_shelf),
+                mid_hz: FloatParam::new("MID FREQ", defaults.mid_hz, FloatRange::Skewed { min: 200.0, max: 7000.0, factor: FloatRange::skew_factor(-2.0) })
                     .with_value_to_string(formatters::v2s_f32_hz_then_khz(1))
                     .with_string_to_value(formatters::s2v_f32_hz_then_khz()),
-                mid_q: FloatParam::new("MID Q", d.mid_q, FloatRange::Linear { min: 0.6, max: 2.5 }).with_value_to_string(formatters::v2s_f32_rounded(2)),
+                mid_q: FloatParam::new("MID Q", defaults.mid_q, FloatRange::Linear { min: 0.6, max: 2.5 }).with_value_to_string(formatters::v2s_f32_rounded(2)),
                 mid_gain: gain("MID GAIN"),
                 hf_gain: gain("HF GAIN"),
-                hf_10k: BoolParam::new("HF SHELF 10 kHz", d.hf_10k),
-                drive: FloatParam::new("OPAMP SAT", d.drive_pct, FloatRange::Linear { min: 0.0, max: 100.0 })
+                hf_10k: BoolParam::new("HF SHELF 10 kHz", defaults.hf_10k),
+                drive: FloatParam::new("OPAMP SAT", defaults.drive_pct, FloatRange::Linear { min: 0.0, max: 100.0 })
                     .with_unit(" %")
                     .with_value_to_string(formatters::v2s_f32_rounded(0)),
             }
@@ -89,20 +89,20 @@ mod plugin {
             }
         }
 
-        /// The same settings from plain parameter values looked up by parameter id (bool 0 / 1, int and enum as
-        /// their index): how a host outside nih-plug (the Pro Tools build) drives the DSP.
-        pub fn settings_from(v: &dyn Fn(&str) -> f32) -> Settings {
+        /// The same settings from plain parameter values looked up by parameter id (boolean 0 / 1, integer and enumeration as
+        /// their index): how a host outside nih-plug (the Pro Tools build) drives the DSP (Digital Signal Processing).
+        pub fn settings_from(value_of: &dyn Fn(&str) -> f32) -> Settings {
             Settings {
-                eq_in: (v("eqin") > 0.5),
-                lf_gain_db: v("lfg"),
-                lf_150: (v("lf150") > 0.5),
-                lf_shelf: (v("lfshelf") > 0.5),
-                mid_hz: v("midf"),
-                mid_q: v("midq"),
-                mid_gain_db: v("midg"),
-                hf_gain_db: v("hfg"),
-                hf_10k: (v("hfshelf") > 0.5),
-                drive_pct: v("sat"),
+                eq_in: (value_of("eqin") > 0.5),
+                lf_gain_db: value_of("lfg"),
+                lf_150: (value_of("lf150") > 0.5),
+                lf_shelf: (value_of("lfshelf") > 0.5),
+                mid_hz: value_of("midf"),
+                mid_q: value_of("midq"),
+                mid_gain_db: value_of("midg"),
+                hf_gain_db: value_of("hfg"),
+                hf_10k: (value_of("hfshelf") > 0.5),
+                drive_pct: value_of("sat"),
             }
         }
     }
@@ -110,11 +110,13 @@ mod plugin {
     pub struct Plugin {
         params: Arc<Params462A>,
         dsp: M462A,
+        /// The check-in with the Audio Tap on this computer (None until the host first initialises the plug-in).
+        check_in: Option<wbs_panel::CheckIn>,
     }
 
     impl Default for Plugin {
         fn default() -> Self {
-            Plugin { params: Arc::new(Params462A::default()), dsp: M462A::new(48000.0) }
+            Plugin { params: Arc::new(Params462A::default()), dsp: M462A::new(48000.0), check_in: None }
         }
     }
 
@@ -134,17 +136,22 @@ mod plugin {
         fn params(&self) -> Arc<dyn Params> {
             self.params.clone()
         }
-        fn editor(&mut self, _e: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
+        fn editor(&mut self, _executor: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
             crate::editor::create(self.params.clone())
         }
-        fn initialize(&mut self, _l: &AudioIOLayout, c: &BufferConfig, _x: &mut impl InitContext<Self>) -> bool {
-            self.dsp.set_sample_rate(c.sample_rate);
+        fn initialize(&mut self, _layout: &AudioIOLayout, configuration: &BufferConfig, context: &mut impl InitContext<Self>) -> bool {
+            // once for each instance: a plug-in running in a DAW (Digital Audio Workstation) checks in with the local
+            // Audio Tap, so that the Tap can list it (the posts run on their own thread, never the audio thread)
+            if self.check_in.is_none() {
+                self.check_in = Some(wbs_panel::CheckIn::start("M462A", "Equalizer", wbs_panel::format_of(context.plugin_api()), Self::VERSION));
+            }
+            self.dsp.set_sample_rate(configuration.sample_rate);
             true
         }
         fn reset(&mut self) {
             self.dsp.reset();
         }
-        fn process(&mut self, buffer: &mut Buffer, _a: &mut AuxiliaryBuffers, _c: &mut impl ProcessContext<Self>) -> ProcessStatus {
+        fn process(&mut self, buffer: &mut Buffer, _auxiliary: &mut AuxiliaryBuffers, _context: &mut impl ProcessContext<Self>) -> ProcessStatus {
             self.dsp.set(self.params.settings());
             self.dsp.process(buffer.as_slice());
             ProcessStatus::Normal
@@ -170,13 +177,13 @@ mod plugin {
 
         #[test]
         fn settings_from_matches_settings() {
-            let p = Params462A::default();
-            let map = p.param_map();
-            let v = |id: &str| {
-                let (_, ptr, _) = map.iter().find(|(i, _, _)| i == id).expect(id);
-                unsafe { ptr.unmodulated_plain_value() }
+            let parameters = Params462A::default();
+            let map = parameters.param_map();
+            let value_of = |id: &str| {
+                let (_, pointer, _) = map.iter().find(|(candidate, _, _)| candidate == id).expect(id);
+                unsafe { pointer.unmodulated_plain_value() }
             };
-            assert_eq!(format!("{:?}", Params462A::settings_from(&v)), format!("{:?}", p.settings()));
+            assert_eq!(format!("{:?}", Params462A::settings_from(&value_of)), format!("{:?}", parameters.settings()));
         }
     }
 

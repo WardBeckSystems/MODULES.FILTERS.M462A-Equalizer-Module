@@ -3,7 +3,7 @@
 The Ward-Beck M462A Equalizer Module (1974|7) as a **VST3 / CLAP plugin** with its front panel, and as
 the DSP the **Ward-Beck Audio Tap** runs as an insert.
 
-Manual: [MANUAL.md](MANUAL.md) — the panel, every control, signal flow.
+Manual: [MANUAL.md](MANUAL.md) — the panel, every control, signal flow. Tests: [TEST.md](TEST.md).
 
 **Download** the VST3 / CLAP for Windows, macOS and Linux from this repo's [releases](https://github.com/WardBeckSystems/MODULES.FILTERS.M462A-Equalizer-Module/releases/latest). All Ward-Beck plugins: [Ward-Beck Plugin Core](https://github.com/WardBeckSystems/Ward-Beck-Plugin-Core#plugins).
 
@@ -18,7 +18,7 @@ Manual: [MANUAL.md](MANUAL.md) — the panel, every control, signal flow.
 ```bash
 cargo xtask bundle wbs-m462a --release
 cargo run --release --features standalone --bin wbs-m462a-standalone
-cargo test --no-default-features
+cargo test --locked --no-default-features    # the DSP's tests, as the release runs them (all tests: TEST.md)
 ```
 
 ## Check-in with the Audio Tap

@@ -24,16 +24,16 @@ impl Wiring for Wired<'_> {
     fn bind(&self, key: &str) -> Option<Bind> {
         let p = self.p;
         Some(match key {
-            "eq_in" => Bind::param(&p.eq_in),
-            "lf_gain_db" => Bind::param(&p.lf_gain),
-            "lf_150" => Bind::param(&p.lf_150),
-            "lf_shelf" => Bind::param(&p.lf_shelf),
-            "mid_hz" => Bind::param(&p.mid_hz),
-            "mid_q" => Bind::param(&p.mid_q),
-            "mid_gain_db" => Bind::param(&p.mid_gain),
-            "hf_gain_db" => Bind::param(&p.hf_gain),
-            "hf_10k" => Bind::param(&p.hf_10k),
-            "drive_pct" => Bind::param(&p.drive),
+            "eq_in" => Bind::parameter(&p.eq_in),
+            "lf_gain_db" => Bind::parameter(&p.lf_gain),
+            "lf_150" => Bind::parameter(&p.lf_150),
+            "lf_shelf" => Bind::parameter(&p.lf_shelf),
+            "mid_hz" => Bind::parameter(&p.mid_hz),
+            "mid_q" => Bind::parameter(&p.mid_q),
+            "mid_gain_db" => Bind::parameter(&p.mid_gain),
+            "hf_gain_db" => Bind::parameter(&p.hf_gain),
+            "hf_10k" => Bind::parameter(&p.hf_10k),
+            "drive_pct" => Bind::parameter(&p.drive),
             _ => return None,
         })
     }

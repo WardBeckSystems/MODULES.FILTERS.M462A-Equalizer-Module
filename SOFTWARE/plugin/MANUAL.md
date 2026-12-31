@@ -83,6 +83,13 @@ crate, id `M462A`. The Tap's `/api/inserts` and the XTM's FILTERS rack (paired w
 `lf_gain_db`, `lf_150`, `lf_shelf`, `mid_hz`, `mid_q`, `mid_gain_db`, `hf_gain_db`, `hf_10k`, `drive_pct`, each checked
 against the panel's range. Switching the insert off bypasses it. It has no meters.
 
+## Check-in with the Audio Tap
+
+While an instance is loaded in a DAW (Digital Audio Workstation), it tells a Ward-Beck Audio Tap on the same computer
+that it is there: every 30 seconds it sends its model, name, format (VST3, CLAP or standalone), version and the name of
+the host program to `http://127.0.0.1:8467/api/daw`. The XTM's M5212 DOWNLOADS module then lists it. Nothing leaves the
+computer, no audio is sent, and with no Tap running nothing happens.
+
 ## Specifications
 
 | | |
@@ -93,7 +100,7 @@ against the panel's range. Switching the insert off bypasses it. It has no meter
 | Parameters | 10 (3 gain, mid frequency, mid Q, saturation, 4 switches) |
 | Smoothing | none: coefficients change at the start of the next block |
 | Formats | VST3, CLAP, standalone |
-| Version | 26.12.7 |
+| Version | 26.12.30 |
 
 ## Troubleshooting
 

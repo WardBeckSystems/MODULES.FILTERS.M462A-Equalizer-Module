@@ -2716,7 +2716,7 @@ dependencies = [
 [[package]]
 name = "wbs-panel"
 version = "26.12.30"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Plugin-Core#815d6a0bfc819e64ec6fab719849be9531672fb1"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Plugin-Core#4e3b32a6bee929b389d24a4d9ce823120c41f9a4"
 dependencies = [
  "nih_plug",
  "nih_plug_egui",
@@ -3139,7 +3139,7 @@ checksum = "b9cc00251562a284751c9973bace760d86c0276c471b4be569fe6b068ee97a56"
 
 [[package]]
 name = "xtask"
-version = "26.12.30"
+version = "0.1.0"
 dependencies = [
  "nih_plug_xtask",
 ]

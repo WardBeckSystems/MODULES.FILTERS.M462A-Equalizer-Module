@@ -29,23 +29,23 @@ mod plugin {
         #[persist = "editor-state"]
         pub editor_state: Arc<wbs_panel::nih_plug_egui::EguiState>,
         #[id = "eqin"]
-        pub eq_in: BoolParam,
+        pub equalizer_in: BoolParam,
         #[id = "lfg"]
-        pub lf_gain: FloatParam,
+        pub low_gain: FloatParam,
         #[id = "lf150"]
-        pub lf_150: BoolParam,
+        pub low_at_150_hertz: BoolParam,
         #[id = "lfshelf"]
-        pub lf_shelf: BoolParam,
+        pub low_shelf: BoolParam,
         #[id = "midf"]
-        pub mid_hz: FloatParam,
+        pub mid_frequency: FloatParam,
         #[id = "midq"]
-        pub mid_q: FloatParam,
+        pub mid_quality_factor: FloatParam,
         #[id = "midg"]
         pub mid_gain: FloatParam,
         #[id = "hfg"]
-        pub hf_gain: FloatParam,
+        pub high_gain: FloatParam,
         #[id = "hfshelf"]
-        pub hf_10k: BoolParam,
+        pub high_at_10_kilohertz: BoolParam,
         #[id = "sat"]
         pub drive: FloatParam,
     }
@@ -55,17 +55,17 @@ mod plugin {
             let defaults = Settings::default();
             Params462A {
                 editor_state: crate::editor::default_state(),
-                eq_in: BoolParam::new("EQ IN", defaults.eq_in),
-                lf_gain: gain("LF GAIN"),
-                lf_150: BoolParam::new("LF 150 Hz", defaults.lf_150),
-                lf_shelf: BoolParam::new("LF SHELF", defaults.lf_shelf),
-                mid_hz: FloatParam::new("MID FREQ", defaults.mid_hz, FloatRange::Skewed { min: 200.0, max: 7000.0, factor: FloatRange::skew_factor(-2.0) })
+                equalizer_in: BoolParam::new("EQ IN", defaults.eq_in),
+                low_gain: gain("LF GAIN"),
+                low_at_150_hertz: BoolParam::new("LF 150 Hz", defaults.lf_150),
+                low_shelf: BoolParam::new("LF SHELF", defaults.lf_shelf),
+                mid_frequency: FloatParam::new("MID FREQ", defaults.mid_hz, FloatRange::Skewed { min: 200.0, max: 7000.0, factor: FloatRange::skew_factor(-2.0) })
                     .with_value_to_string(formatters::v2s_f32_hz_then_khz(1))
                     .with_string_to_value(formatters::s2v_f32_hz_then_khz()),
-                mid_q: FloatParam::new("MID Q", defaults.mid_q, FloatRange::Linear { min: 0.6, max: 2.5 }).with_value_to_string(formatters::v2s_f32_rounded(2)),
+                mid_quality_factor: FloatParam::new("MID Q", defaults.mid_q, FloatRange::Linear { min: 0.6, max: 2.5 }).with_value_to_string(formatters::v2s_f32_rounded(2)),
                 mid_gain: gain("MID GAIN"),
-                hf_gain: gain("HF GAIN"),
-                hf_10k: BoolParam::new("HF SHELF 10 kHz", defaults.hf_10k),
+                high_gain: gain("HF GAIN"),
+                high_at_10_kilohertz: BoolParam::new("HF SHELF 10 kHz", defaults.hf_10k),
                 drive: FloatParam::new("OPAMP SAT", defaults.drive_pct, FloatRange::Linear { min: 0.0, max: 100.0 })
                     .with_unit(" %")
                     .with_value_to_string(formatters::v2s_f32_rounded(0)),
@@ -76,15 +76,15 @@ mod plugin {
     impl Params462A {
         pub fn settings(&self) -> Settings {
             Settings {
-                eq_in: self.eq_in.value(),
-                lf_gain_db: self.lf_gain.value(),
-                lf_150: self.lf_150.value(),
-                lf_shelf: self.lf_shelf.value(),
-                mid_hz: self.mid_hz.value(),
-                mid_q: self.mid_q.value(),
+                eq_in: self.equalizer_in.value(),
+                lf_gain_db: self.low_gain.value(),
+                lf_150: self.low_at_150_hertz.value(),
+                lf_shelf: self.low_shelf.value(),
+                mid_hz: self.mid_frequency.value(),
+                mid_q: self.mid_quality_factor.value(),
                 mid_gain_db: self.mid_gain.value(),
-                hf_gain_db: self.hf_gain.value(),
-                hf_10k: self.hf_10k.value(),
+                hf_gain_db: self.high_gain.value(),
+                hf_10k: self.high_at_10_kilohertz.value(),
                 drive_pct: self.drive.value(),
             }
         }
@@ -199,7 +199,10 @@ mod plugin {
     #[cfg(test)]
     mod check_in_tests {
         use super::*;
-        use std::cell::RefCell;
+        use std::cell::{Cell, RefCell};
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+        use std::time::{Duration, Instant};
 
         thread_local! {
             /// What the stand-in was told, in order. Each test has a thread, and so a list, of its own.
@@ -247,6 +250,71 @@ mod plugin {
             assert_eq!(heard(), [started.clone()]);
             drop(plugin);
             assert_eq!(heard(), [started, "stop".into()]);
+        }
+
+        thread_local! {
+            /// The port of the stand-in Tap of the test that runs on this thread.
+            static STAND_IN_TAP_PORT: Cell<u16> = const { Cell::new(0) };
+        }
+
+        /// The real check-in, sent to the stand-in Tap in place of the Tap a person may be using.
+        fn start_to_stand_in_tap(model: &str, name: &str, format: &str, version: &str) -> Box<dyn Send> {
+            Box::new(wbs_panel::CheckIn::start_to(STAND_IN_TAP_PORT.get(), model, name, format, version))
+        }
+
+        /// Takes the connections that wait at the stand-in Tap, for at most `patience` when none waits yet, and answers
+        /// each as the Tap does. Gives the requests.
+        fn requests_waiting(tap: &TcpListener, patience: Duration) -> Vec<String> {
+            let (deadline, mut requests) = (Instant::now() + patience, Vec::new());
+            loop {
+                match tap.accept() {
+                    Ok((mut stream, _)) => {
+                        stream.set_nonblocking(false).unwrap();
+                        stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+                        let (mut received, mut chunk) = (Vec::new(), [0u8; 1024]);
+                        while received.last() != Some(&b'}') {
+                            let length = stream.read(&mut chunk).unwrap();
+                            assert!(length > 0, "the check-in closed before its body ended");
+                            received.extend_from_slice(&chunk[..length]);
+                        }
+                        stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n").unwrap();
+                        requests.push(String::from_utf8(received).unwrap());
+                    }
+                    Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                        if !requests.is_empty() || Instant::now() >= deadline {
+                            return requests;
+                        }
+                        std::thread::sleep(Duration::from_millis(5));
+                    }
+                    Err(error) => panic!("the stand-in Tap could not accept: {error}"),
+                }
+            }
+        }
+
+        #[test]
+        fn checks_in_with_stand_in_tap_once_and_stops_at_removal() {
+            // end to end: the plug-in, the real check-in thread and its real request, with a listener on a port of this
+            // test's own standing where the Audio Tap stands
+            let tap = TcpListener::bind("127.0.0.1:0").unwrap();
+            tap.set_nonblocking(true).unwrap();
+            STAND_IN_TAP_PORT.set(tap.local_addr().unwrap().port());
+            let mut plugin = Plugin { start_check_in: start_to_stand_in_tap, ..Plugin::default() };
+            for sample_rate in [44100.0, 48000.0, 96000.0] {
+                let configuration = BufferConfig { sample_rate, min_buffer_size: None, max_buffer_size: 512, process_mode: ProcessMode::Realtime };
+                assert!(nih_plug::prelude::Plugin::initialize(&mut plugin, &AudioIOLayout::const_default(), &configuration, &mut Host));
+            }
+            let requests = requests_waiting(&tap, Duration::from_secs(5));
+            assert_eq!(requests.len(), 1, "three starts by the host give one check-in: {requests:?}");
+            assert!(requests[0].starts_with("POST /api/daw HTTP/1.1\r\n"), "{requests:?}");
+            let version = format!("\"version\":\"{}\"", env!("CARGO_PKG_VERSION"));
+            for field in ["\"model\":\"M462A\"", "\"name\":\"EQUALIZER\"", "\"format\":\"CLAP\"", version.as_str()] {
+                assert!(requests[0].contains(field), "{field} is not in {requests:?}");
+            }
+            // removal stops the check-in: the drop waits for its thread, so nothing is on its way after it
+            let removal_started = Instant::now();
+            drop(plugin);
+            assert!(removal_started.elapsed() < Duration::from_secs(5), "removal waited for the 30-second check-in");
+            assert_eq!(requests_waiting(&tap, Duration::from_millis(50)), Vec::<String>::new(), "a check-in after removal");
         }
     }
 
